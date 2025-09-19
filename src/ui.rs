@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::score::{Score, Scored};
+use crate::score::Score;
 
 pub fn plugin(app: &mut App) {
     app.add_systems(Startup, spawn_ui);

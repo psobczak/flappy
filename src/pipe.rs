@@ -109,56 +109,6 @@ fn spawn_pipe(mut commands: Commands, assets: Res<PipeAssets>, window: Single<&W
         });
 }
 
-// fn on_pipe_spawned(
-//     trigger: Trigger<OnAdd, Pipe>,
-//     pipes: Query<(&Pipe, &GlobalTransform)>,
-//     mut commands: Commands,
-//     assets: Res<PipeAssets>,
-//     window: Single<&Window>,
-// ) {
-//     let Ok((pipe, transform)) = pipes.get(trigger.target()) else {
-//         error!("Failed to get pipe component for spawned pipe");
-//         return;
-//     };
-
-//     let x_position = transform.translation().x;
-//     commands.entity(trigger.target()).with_children(|parent| {
-//         parent.spawn(top_pipe(x_position, pipe.top_segments, &assets, &window));
-//         parent.spawn(bottom_pipe(
-//             x_position,
-//             pipe.bottom_segments,
-//             &assets,
-//             &window,
-//         ));
-//     });
-// }
-
-// fn on_pipe_spawned(
-//     trigger: Trigger<OnAdd, Pipe>,
-//     pipes: Query<(&Pipe, &GlobalTransform)>,
-//     mut commands: Commands,
-//     assets: Res<PipeAssets>,
-// ) {
-//     let Ok((pipe, transform)) = pipes.get(trigger.target()) else {
-//         error!("Failed to get pipe component for spawned pipe");
-//         return;
-//     };
-
-//     let mut current_y = transform.translation().y;
-
-//     commands.entity(trigger.target()).with_children(|parent| {
-//         for _ in 0..pipe.segments {
-//             let segment = segment(current_y, &pipe.direction, &assets);
-//             current_y += match pipe.direction {
-//                 PipeDirection::Up => -PIPE_SIZE.y,
-//                 PipeDirection::Down => PIPE_SIZE.y,
-//             };
-
-//             parent.spawn(segment);
-//         }
-//     });
-// }
-
 fn draw_pipe_gizmos(mut gizmos: Gizmos, pipes: Query<(&Pipe, &GlobalTransform)>) {
     for (_, transform) in &pipes {
         let x = transform.translation().x;
