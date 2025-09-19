@@ -14,17 +14,18 @@ pub fn plugin(app: &mut App) {
         (
             move_pipes,
             detect_pipes_position,
+            draw_pipe_gizmos,
             spawn_pipe.run_if(on_timer(Duration::from_secs(3))),
         ),
     );
-    app.add_observer(on_pipe_spawned);
+
     app.add_observer(on_pipe_out_of_bounds);
 }
 
 #[derive(Component)]
 pub struct Pipe {
-    segments: u32,
-    direction: PipeDirection,
+    top_segments: u32,
+    bottom_segments: u32,
 }
 
 #[derive(Component, Clone)]
@@ -73,38 +74,99 @@ fn spawn_pipe(mut commands: Commands, assets: Res<PipeAssets>, window: Single<&W
     let top_segments = fastrand::u32(0..=MAX_SEGMENTS);
     let bottom_segments = MAX_SEGMENTS - top_segments;
 
-    commands.spawn(top_pipe(x, top_segments, &assets, &window));
-    commands.spawn(bottom_pipe(x, bottom_segments, &assets, &window));
+    commands
+        .spawn((
+            Transform::from_xyz(x, 0.0, 0.0),
+            Visibility::Visible,
+            Pipe {
+                top_segments,
+                bottom_segments,
+            },
+        ))
+        .with_children(|parent| {
+            parent
+                .spawn(top_pipe(top_segments, &assets, &window))
+                .with_children(|parent| {
+                    for i in 0..top_segments {
+                        parent.spawn(segment(
+                            -PIPE_SIZE.y * i as f32,
+                            &PipeDirection::Up,
+                            &assets,
+                        ));
+                    }
+                });
+            parent
+                .spawn(bottom_pipe(bottom_segments, &assets, &window))
+                .with_children(|parent| {
+                    for i in 0..bottom_segments {
+                        parent.spawn(segment(
+                            PIPE_SIZE.y * i as f32,
+                            &PipeDirection::Down,
+                            &assets,
+                        ));
+                    }
+                });
+        });
 }
 
-fn on_pipe_spawned(
-    trigger: Trigger<OnAdd, Pipe>,
-    pipes: Query<(&Pipe, &GlobalTransform)>,
-    mut commands: Commands,
-    assets: Res<PipeAssets>,
-) {
-    let Ok((pipe, transform)) = pipes.get(trigger.target()) else {
-        error!("Failed to get pipe component for spawned pipe");
-        return;
-    };
+// fn on_pipe_spawned(
+//     trigger: Trigger<OnAdd, Pipe>,
+//     pipes: Query<(&Pipe, &GlobalTransform)>,
+//     mut commands: Commands,
+//     assets: Res<PipeAssets>,
+//     window: Single<&Window>,
+// ) {
+//     let Ok((pipe, transform)) = pipes.get(trigger.target()) else {
+//         error!("Failed to get pipe component for spawned pipe");
+//         return;
+//     };
 
-    let mut current_y = transform.translation().y;
+//     let x_position = transform.translation().x;
+//     commands.entity(trigger.target()).with_children(|parent| {
+//         parent.spawn(top_pipe(x_position, pipe.top_segments, &assets, &window));
+//         parent.spawn(bottom_pipe(
+//             x_position,
+//             pipe.bottom_segments,
+//             &assets,
+//             &window,
+//         ));
+//     });
+// }
 
-    commands.entity(trigger.target()).with_children(|parent| {
-        for _ in 0..pipe.segments {
-            let segment = segment(current_y, &pipe.direction, &assets);
-            current_y += match pipe.direction {
-                PipeDirection::Up => -PIPE_SIZE.y,
-                PipeDirection::Down => PIPE_SIZE.y,
-            };
+// fn on_pipe_spawned(
+//     trigger: Trigger<OnAdd, Pipe>,
+//     pipes: Query<(&Pipe, &GlobalTransform)>,
+//     mut commands: Commands,
+//     assets: Res<PipeAssets>,
+// ) {
+//     let Ok((pipe, transform)) = pipes.get(trigger.target()) else {
+//         error!("Failed to get pipe component for spawned pipe");
+//         return;
+//     };
 
-            parent.spawn(segment);
-        }
-    });
+//     let mut current_y = transform.translation().y;
+
+//     commands.entity(trigger.target()).with_children(|parent| {
+//         for _ in 0..pipe.segments {
+//             let segment = segment(current_y, &pipe.direction, &assets);
+//             current_y += match pipe.direction {
+//                 PipeDirection::Up => -PIPE_SIZE.y,
+//                 PipeDirection::Down => PIPE_SIZE.y,
+//             };
+
+//             parent.spawn(segment);
+//         }
+//     });
+// }
+
+fn draw_pipe_gizmos(mut gizmos: Gizmos, pipes: Query<(&Pipe, &GlobalTransform)>) {
+    for (_, transform) in &pipes {
+        let x = transform.translation().x;
+        gizmos.line_2d(Vec2::new(x, -300.0), Vec2::new(x, 300.0), Srgba::GREEN);
+    }
 }
 
 fn pipe(
-    x_position: f32,
     direction: PipeDirection,
     segments: u32,
     assets: &PipeAssets,
@@ -127,27 +189,18 @@ fn pipe(
 
     (
         sprite,
-        Transform::from_xyz(x_position, y_position, 0.0),
-        Pipe {
-            segments,
-            direction: direction.clone(),
-        },
+        Transform::from_xyz(0.0, y_position, 0.0),
         Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
         RigidBody::Static,
     )
 }
 
-fn top_pipe(x_position: f32, segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
-    pipe(x_position, PipeDirection::Up, segments, assets, window)
+fn top_pipe(segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
+    pipe(PipeDirection::Up, segments, assets, window)
 }
 
-fn bottom_pipe(
-    x_position: f32,
-    segments: u32,
-    assets: &PipeAssets,
-    window: &Window,
-) -> impl Bundle {
-    pipe(x_position, PipeDirection::Down, segments, assets, window)
+fn bottom_pipe(segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
+    pipe(PipeDirection::Down, segments, assets, window)
 }
 
 fn segment(y_position: f32, direction: &PipeDirection, assets: &PipeAssets) -> impl Bundle {
@@ -171,7 +224,7 @@ fn move_pipes(mut query: Query<&mut Transform, With<Pipe>>, time: Res<Time>) {
 }
 
 fn detect_pipes_position(
-    pipes: Query<(Entity, &GlobalTransform)>,
+    pipes: Query<(Entity, &GlobalTransform), With<Pipe>>,
     window: Single<&Window>,
     mut commands: Commands,
 ) {

@@ -3,13 +3,13 @@ use bevy::prelude::*;
 use crate::{pipe::Pipe, player::Player};
 
 pub fn plugin(app: &mut App) {
-    app.insert_resource(Stats::default());
+    app.insert_resource(Score::default());
     app.add_systems(Update, detect_scroing_position);
     app.add_observer(on_pipe_spawned);
 }
 
 #[derive(Resource, Default)]
-pub struct Stats {
+pub struct Score {
     pub score: u32,
 }
 
@@ -34,7 +34,7 @@ fn on_pipe_spawned(trigger: Trigger<OnAdd, Pipe>, mut commands: Commands) {
     commands.entity(trigger.target()).observe(on_pipe_scored);
 }
 
-pub fn on_pipe_scored(trigger: Trigger<OnAdd, Scored>) {
-    let pipe = trigger.target();
-    info!("Player scored by passing pipe: {:?}", pipe);
+pub fn on_pipe_scored(_: Trigger<OnAdd, Scored>, mut stats: ResMut<Score>) {
+    stats.score += 1;
+    info!("Score: {}", stats.score);
 }
