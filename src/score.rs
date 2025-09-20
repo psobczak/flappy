@@ -48,9 +48,13 @@ fn on_pipe_scored(_: On<Add, Scored>, mut stats: ResMut<Score>) {
     info!("Score: {}", stats.score);
 }
 
-fn on_game_over(_: On<GameOverEvent>, mut stats: ResMut<Score>) {
+#[derive(Event)]
+pub struct NewGameScoreEvent;
+
+fn on_game_over(_: On<GameOverEvent>, mut commands: Commands, mut stats: ResMut<Score>) {
     if stats.score > stats.best_score {
         stats.best_score = stats.score;
+        commands.trigger(NewGameScoreEvent);
         info!("New Best Score: {}", stats.best_score);
     }
 }
