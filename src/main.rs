@@ -19,7 +19,7 @@ fn main() {
                 ..Default::default()
             }),
             PhysicsPlugins::default(),
-            // PhysicsDebugPlugin::default(),
+            PhysicsDebugPlugin::default(),
         ))
         .add_plugins((pipe::plugin, player::plugin, score::plugin, ui::plugin))
         .add_systems(Startup, setup)
