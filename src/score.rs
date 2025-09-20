@@ -1,16 +1,25 @@
 use bevy::prelude::*;
 
-use crate::{pipe::Pipe, player::Player};
+use crate::{
+    game::{GameOverEvent, GameState},
+    pipe::Pipe,
+    player::Player,
+};
 
 pub fn plugin(app: &mut App) {
     app.insert_resource(Score::default());
+
     app.add_systems(Update, detect_scroing_position);
+    app.add_systems(OnEnter(GameState::InGame), clear_score);
+
     app.add_observer(on_pipe_spawned);
+    app.add_observer(on_game_over);
 }
 
 #[derive(Resource, Default)]
 pub struct Score {
     pub score: u32,
+    pub best_score: u32,
 }
 
 #[derive(Component)]
@@ -34,7 +43,18 @@ fn on_pipe_spawned(on: On<Add, Pipe>, mut commands: Commands) {
     commands.entity(on.entity).observe(on_pipe_scored);
 }
 
-pub fn on_pipe_scored(_: On<Add, Scored>, mut stats: ResMut<Score>) {
+fn on_pipe_scored(_: On<Add, Scored>, mut stats: ResMut<Score>) {
     stats.score += 1;
     info!("Score: {}", stats.score);
+}
+
+fn on_game_over(_: On<GameOverEvent>, mut stats: ResMut<Score>) {
+    if stats.score > stats.best_score {
+        stats.best_score = stats.score;
+        info!("New Best Score: {}", stats.best_score);
+    }
+}
+
+fn clear_score(mut stats: ResMut<Score>) {
+    stats.score = 0;
 }

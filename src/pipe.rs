@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use bevy::{prelude::*, time::common_conditions::on_timer};
 
-use crate::GameState;
+use crate::game::GameState;
 
 const PIPE_SIZE: Vec2 = Vec2::splat(64.0);
 const MAX_SEGMENTS: u32 = 4;
@@ -25,6 +25,7 @@ pub fn plugin(app: &mut App) {
 }
 
 #[derive(Component)]
+#[require(DespawnOnExit::<GameState>(GameState::GameOver))]
 pub struct Pipe {
     top_segments: u32,
     bottom_segments: u32,

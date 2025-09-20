@@ -1,3 +1,4 @@
+mod game;
 mod pipe;
 mod player;
 mod score;
@@ -16,29 +17,17 @@ fn main() {
             }),
             ..Default::default()
         }),))
-        .init_state::<GameState>()
-        .add_sub_state::<IsPaused>()
-        .add_plugins((pipe::plugin, player::plugin, score::plugin, ui::plugin))
+        .add_plugins((
+            pipe::plugin,
+            player::plugin,
+            score::plugin,
+            ui::plugin,
+            game::plugin,
+        ))
         .add_systems(Startup, setup)
         .run();
 }
 
 fn setup(mut commands: Commands) {
     commands.spawn(Camera2d);
-}
-
-#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Hash, States)]
-pub enum GameState {
-    Menu,
-    #[default]
-    InGame,
-}
-
-#[derive(Debug, Clone, Copy, Default, Eq, PartialEq, Hash, SubStates)]
-#[source(GameState = GameState::InGame)]
-#[states(scoped_entities)]
-pub enum IsPaused {
-    #[default]
-    Running,
-    Paused,
 }

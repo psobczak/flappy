@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::GameState;
+use crate::game::GameState;
 
 const GRAVITY: f32 = -500.0;
 const JUMP_FORCE: f32 = 250.0;
@@ -29,6 +29,7 @@ fn spawn_player(mut commands: Commands, window: Single<&Window>) {
             custom_size: Some(PLAYER_SIZE),
             ..Default::default()
         },
+        DespawnOnExit(GameState::GameOver),
     ));
 }
 
