@@ -14,6 +14,7 @@ use crate::{
 
 const PIPE_SIZE: Vec2 = Vec2::splat(64.0);
 const MAX_SEGMENTS: u32 = 4;
+const PIPE_Z_INDEX: f32 = 5.0;
 
 pub fn plugin(app: &mut App) {
     app.register_type::<PipeAssets>();
@@ -133,7 +134,7 @@ fn pipe(
 
     (
         sprite,
-        Transform::from_xyz(x, y_position, 0.0),
+        Transform::from_xyz(x, y_position, PIPE_Z_INDEX),
         DespawnOnExit(GameState::GameOver),
         Pipe,
     )
@@ -158,7 +159,7 @@ fn segment(y_position: f32, direction: &PipeDirection, assets: &PipeAssets) -> i
 
     (
         Sprite::from_atlas_image(assets.texture.clone(), assets.segment_atlas.clone()),
-        Transform::from_xyz(0.0, y_position + offset, 0.0),
+        Transform::from_xyz(0.0, y_position + offset, PIPE_Z_INDEX),
         PipeSegment,
     )
 }

@@ -1,3 +1,4 @@
+mod background;
 mod game;
 mod pipe;
 mod player;
@@ -11,6 +12,7 @@ fn main() {
         .add_plugins((DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Doggo".to_string(),
+                resizable: true,
                 resolution: WindowResolution::new(400, 500),
                 ..default()
             }),
@@ -22,6 +24,7 @@ fn main() {
             score::plugin,
             ui::plugin,
             game::plugin,
+            background::plugin,
         ))
         .add_systems(Startup, setup)
         .run();
