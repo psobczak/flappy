@@ -14,7 +14,7 @@ pub fn plugin(app: &mut App) {
     );
 }
 
-const PLAYER_SIZE: Vec2 = Vec2::splat(32.0);
+pub const PLAYER_SIZE: Vec2 = Vec2::splat(32.0);
 
 #[derive(Component, Reflect)]
 pub struct Player {

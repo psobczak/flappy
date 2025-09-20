@@ -1,8 +1,16 @@
 use std::time::Duration;
 
-use bevy::{prelude::*, time::common_conditions::on_timer};
+use bevy::{
+    math::bounding::{Aabb2d, IntersectsVolume},
+    prelude::*,
+    time::common_conditions::on_timer,
+};
 
-use crate::game::GameState;
+use crate::{
+    game::{GameOverEvent, GameState},
+    player::{PLAYER_SIZE, Player},
+    score::Scorable,
+};
 
 const PIPE_SIZE: Vec2 = Vec2::splat(64.0);
 const MAX_SEGMENTS: u32 = 4;
@@ -15,7 +23,7 @@ pub fn plugin(app: &mut App) {
         (
             move_pipes,
             detect_pipes_position,
-            draw_pipe_gizmos,
+            detect_collision,
             spawn_pipe.run_if(on_timer(Duration::from_secs(3))),
         )
             .run_if(in_state(GameState::InGame)),
@@ -25,11 +33,10 @@ pub fn plugin(app: &mut App) {
 }
 
 #[derive(Component)]
-#[require(DespawnOnExit::<GameState>(GameState::GameOver))]
-pub struct Pipe {
-    top_segments: u32,
-    bottom_segments: u32,
-}
+pub struct Pipe;
+
+#[derive(Component)]
+pub struct PipeSegment;
 
 #[derive(Component, Clone)]
 pub enum PipeDirection {
@@ -78,48 +85,32 @@ fn spawn_pipe(mut commands: Commands, assets: Res<PipeAssets>, window: Single<&W
     let bottom_segments = MAX_SEGMENTS - top_segments;
 
     commands
-        .spawn((
-            Transform::from_xyz(x, 0.0, 0.0),
-            Visibility::Visible,
-            Pipe {
-                top_segments,
-                bottom_segments,
-            },
-        ))
+        .spawn((top_pipe(x, top_segments, &assets, &window),))
         .with_children(|parent| {
-            parent
-                .spawn(top_pipe(top_segments, &assets, &window))
-                .with_children(|parent| {
-                    for i in 0..top_segments {
-                        parent.spawn(segment(
-                            -PIPE_SIZE.y * i as f32,
-                            &PipeDirection::Up,
-                            &assets,
-                        ));
-                    }
-                });
-            parent
-                .spawn(bottom_pipe(bottom_segments, &assets, &window))
-                .with_children(|parent| {
-                    for i in 0..bottom_segments {
-                        parent.spawn(segment(
-                            PIPE_SIZE.y * i as f32,
-                            &PipeDirection::Down,
-                            &assets,
-                        ));
-                    }
-                });
+            for i in 0..top_segments {
+                parent.spawn((segment(
+                    -PIPE_SIZE.y * i as f32,
+                    &PipeDirection::Up,
+                    &assets,
+                ),));
+            }
+        });
+
+    commands
+        .spawn((bottom_pipe(x, bottom_segments, &assets, &window),))
+        .with_children(|parent| {
+            for i in 0..bottom_segments {
+                parent.spawn((segment(
+                    PIPE_SIZE.y * i as f32,
+                    &PipeDirection::Down,
+                    &assets,
+                ),));
+            }
         });
 }
 
-fn draw_pipe_gizmos(mut gizmos: Gizmos, pipes: Query<(&Pipe, &GlobalTransform)>) {
-    for (_, transform) in &pipes {
-        let x = transform.translation().x;
-        gizmos.line_2d(Vec2::new(x, -300.0), Vec2::new(x, 300.0), Srgba::GREEN);
-    }
-}
-
 fn pipe(
+    x: f32,
     direction: PipeDirection,
     segments: u32,
     assets: &PipeAssets,
@@ -142,18 +133,21 @@ fn pipe(
 
     (
         sprite,
-        Transform::from_xyz(0.0, y_position, 0.0),
-        // Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
-        // RigidBody::Static,
+        Transform::from_xyz(x, y_position, 0.0),
+        DespawnOnExit(GameState::GameOver),
+        Pipe,
     )
 }
 
-fn top_pipe(segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
-    pipe(PipeDirection::Up, segments, assets, window)
+fn top_pipe(x: f32, segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
+    (
+        pipe(x, PipeDirection::Up, segments, assets, window),
+        Scorable,
+    )
 }
 
-fn bottom_pipe(segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
-    pipe(PipeDirection::Down, segments, assets, window)
+fn bottom_pipe(x: f32, segments: u32, assets: &PipeAssets, window: &Window) -> impl Bundle {
+    pipe(x, PipeDirection::Down, segments, assets, window)
 }
 
 fn segment(y_position: f32, direction: &PipeDirection, assets: &PipeAssets) -> impl Bundle {
@@ -165,8 +159,7 @@ fn segment(y_position: f32, direction: &PipeDirection, assets: &PipeAssets) -> i
     (
         Sprite::from_atlas_image(assets.texture.clone(), assets.segment_atlas.clone()),
         Transform::from_xyz(0.0, y_position + offset, 0.0),
-        // Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
-        // RigidBody::Static,
+        PipeSegment,
     )
 }
 
@@ -190,9 +183,27 @@ fn detect_pipes_position(
     }
 }
 
-fn on_pipe_out_of_bounds(trigger: Trigger<PipeToDespawn>, mut commands: Commands) {
+fn on_pipe_out_of_bounds(trigger: On<PipeToDespawn>, mut commands: Commands) {
     commands.entity(trigger.event().0).try_despawn();
 }
 
-#[derive(Event)]
+#[derive(EntityEvent)]
 struct PipeToDespawn(Entity);
+
+fn detect_collision(
+    mut commands: Commands,
+    pipes: Query<&GlobalTransform, Or<(With<Pipe>, With<PipeSegment>)>>,
+    player: Single<&GlobalTransform, With<Player>>,
+) {
+    let player_transform = player.into_inner();
+    let player_collider = Aabb2d::new(player_transform.translation().truncate(), PLAYER_SIZE / 2.0);
+
+    for pipe_transform in &pipes {
+        let pipes_collider = Aabb2d::new(pipe_transform.translation().truncate(), PIPE_SIZE / 2.0);
+
+        if player_collider.intersects(&pipes_collider) {
+            commands.trigger(GameOverEvent);
+            return;
+        }
+    }
+}

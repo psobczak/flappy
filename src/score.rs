@@ -9,7 +9,7 @@ use crate::{
 pub fn plugin(app: &mut App) {
     app.insert_resource(Score::default());
 
-    app.add_systems(Update, detect_scroing_position);
+    app.add_systems(Update, detect_scoring_position);
     app.add_systems(OnEnter(GameState::InGame), clear_score);
 
     app.add_observer(on_pipe_spawned);
@@ -25,9 +25,12 @@ pub struct Score {
 #[derive(Component)]
 pub struct Scored;
 
-fn detect_scroing_position(
+#[derive(Component)]
+pub struct Scorable;
+
+fn detect_scoring_position(
     player: Single<&GlobalTransform, With<Player>>,
-    pipes: Query<(Entity, &GlobalTransform), With<Pipe>>,
+    pipes: Query<(Entity, &GlobalTransform), (With<Pipe>, With<Scorable>, Without<Scored>)>,
     mut commands: Commands,
 ) {
     let player_x = player.translation().x;
@@ -45,7 +48,6 @@ fn on_pipe_spawned(on: On<Add, Pipe>, mut commands: Commands) {
 
 fn on_pipe_scored(_: On<Add, Scored>, mut stats: ResMut<Score>) {
     stats.score += 1;
-    info!("Score: {}", stats.score);
 }
 
 #[derive(Event)]
@@ -55,7 +57,6 @@ fn on_game_over(_: On<GameOverEvent>, mut commands: Commands, mut stats: ResMut<
     if stats.score > stats.best_score {
         stats.best_score = stats.score;
         commands.trigger(NewGameScoreEvent);
-        info!("New Best Score: {}", stats.best_score);
     }
 }
 

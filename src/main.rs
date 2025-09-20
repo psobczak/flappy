@@ -11,7 +11,6 @@ fn main() {
         .add_plugins((DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
                 title: "Doggo".to_string(),
-                resizable: false,
                 resolution: WindowResolution::new(400, 500),
                 ..default()
             }),
