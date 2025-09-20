@@ -30,11 +30,11 @@ fn detect_scroing_position(
     }
 }
 
-fn on_pipe_spawned(trigger: Trigger<OnAdd, Pipe>, mut commands: Commands) {
-    commands.entity(trigger.target()).observe(on_pipe_scored);
+fn on_pipe_spawned(on: On<Add, Pipe>, mut commands: Commands) {
+    commands.entity(on.entity).observe(on_pipe_scored);
 }
 
-pub fn on_pipe_scored(_: Trigger<OnAdd, Scored>, mut stats: ResMut<Score>) {
+pub fn on_pipe_scored(_: On<Add, Scored>, mut stats: ResMut<Score>) {
     stats.score += 1;
     info!("Score: {}", stats.score);
 }

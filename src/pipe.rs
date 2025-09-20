@@ -1,7 +1,8 @@
 use std::time::Duration;
 
-use avian2d::prelude::{Collider, RigidBody};
 use bevy::{prelude::*, time::common_conditions::on_timer};
+
+use crate::GameState;
 
 const PIPE_SIZE: Vec2 = Vec2::splat(64.0);
 const MAX_SEGMENTS: u32 = 4;
@@ -16,7 +17,8 @@ pub fn plugin(app: &mut App) {
             detect_pipes_position,
             draw_pipe_gizmos,
             spawn_pipe.run_if(on_timer(Duration::from_secs(3))),
-        ),
+        )
+            .run_if(in_state(GameState::InGame)),
     );
 
     app.add_observer(on_pipe_out_of_bounds);
@@ -140,8 +142,8 @@ fn pipe(
     (
         sprite,
         Transform::from_xyz(0.0, y_position, 0.0),
-        Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
-        RigidBody::Static,
+        // Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
+        // RigidBody::Static,
     )
 }
 
@@ -162,8 +164,8 @@ fn segment(y_position: f32, direction: &PipeDirection, assets: &PipeAssets) -> i
     (
         Sprite::from_atlas_image(assets.texture.clone(), assets.segment_atlas.clone()),
         Transform::from_xyz(0.0, y_position + offset, 0.0),
-        Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
-        RigidBody::Static,
+        // Collider::rectangle(PIPE_SIZE.x - 10.0, PIPE_SIZE.y),
+        // RigidBody::Static,
     )
 }
 

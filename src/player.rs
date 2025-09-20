@@ -1,35 +1,50 @@
-use avian2d::prelude::{Collider, GravityScale, LinearVelocity, RigidBody};
 use bevy::prelude::*;
+
+use crate::GameState;
+
+const GRAVITY: f32 = -500.0;
+const JUMP_FORCE: f32 = 250.0;
 
 pub fn plugin(app: &mut App) {
     app.register_type::<Player>();
-    app.add_systems(Startup, spawn_player);
-    app.add_systems(Update, jump);
+    app.add_systems(OnEnter(GameState::InGame), spawn_player);
+    app.add_systems(
+        Update,
+        (handle_input, apply_gravity).run_if(in_state(GameState::InGame)),
+    );
 }
 
 const PLAYER_SIZE: Vec2 = Vec2::splat(32.0);
 
 #[derive(Component, Reflect)]
-pub struct Player;
+pub struct Player {
+    velocity: f32,
+}
 
 fn spawn_player(mut commands: Commands, window: Single<&Window>) {
     commands.spawn((
-        Player,
+        Player { velocity: 0.0 },
         Transform::from_xyz(-window.width() / 2.0 + 64.0, 0.0, 10.0),
         Sprite {
             custom_size: Some(PLAYER_SIZE),
             ..Default::default()
         },
-        Collider::rectangle(PLAYER_SIZE.x, PLAYER_SIZE.y),
-        RigidBody::Dynamic,
-        GravityScale(10.0),
     ));
 }
 
-fn jump(player: Single<&mut LinearVelocity, With<Player>>, keys: Res<ButtonInput<KeyCode>>) {
-    let mut impulse = player.into_inner();
-    if keys.just_pressed(KeyCode::Space) {
-        impulse.0 = Vec2::Y * 100.0;
-        info!("{:?}", impulse);
+fn apply_gravity(player: Single<(&mut Transform, &mut Player)>, time: Res<Time>) {
+    let (mut transform, mut player) = player.into_inner();
+    player.velocity += GRAVITY * time.delta_secs();
+    transform.translation.y += player.velocity * time.delta_secs();
+    if transform.translation.y < -250.0 {
+        transform.translation.y = -250.0;
+        player.velocity = 0.0;
+    }
+}
+
+fn handle_input(keyboard: Res<ButtonInput<KeyCode>>, player: Single<&mut Player>) {
+    if keyboard.just_pressed(KeyCode::Space) {
+        let mut player = player.into_inner();
+        player.velocity = JUMP_FORCE;
     }
 }
