@@ -197,7 +197,10 @@ fn detect_collision(
     player: Single<&GlobalTransform, With<Player>>,
 ) {
     let player_transform = player.into_inner();
-    let player_collider = Aabb2d::new(player_transform.translation().truncate(), PLAYER_SIZE / 2.0);
+    let player_collider = Aabb2d::new(
+        player_transform.translation().truncate(),
+        (PLAYER_SIZE - 4.0) / 2.0,
+    );
 
     for pipe_transform in &pipes {
         let pipes_collider = Aabb2d::new(pipe_transform.translation().truncate(), PIPE_SIZE / 2.0);

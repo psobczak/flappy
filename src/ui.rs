@@ -6,10 +6,20 @@ use crate::{
 };
 
 pub fn plugin(app: &mut App) {
-    app.add_systems(Startup, spawn_ui);
+    app.add_systems(Startup, (load_ui_assets, spawn_ui).chain());
     app.add_systems(Update, update_score_text.run_if(resource_changed::<Score>));
 
     app.add_observer(on_new_best_score);
+}
+
+#[derive(Resource)]
+struct UiAssets {
+    font: Handle<Font>,
+}
+
+fn load_ui_assets(mut commands: Commands, asset_server: Res<AssetServer>) {
+    let font = asset_server.load("mago2.ttf");
+    commands.insert_resource(UiAssets { font });
 }
 
 #[derive(Component)]
@@ -21,7 +31,7 @@ struct ScoreText;
 #[derive(Component)]
 struct BestScoreText;
 
-fn spawn_ui(mut commands: Commands) {
+fn spawn_ui(mut commands: Commands, ui_assets: Res<UiAssets>) {
     commands.spawn((
         Node {
             display: Display::Grid,
@@ -32,7 +42,7 @@ fn spawn_ui(mut commands: Commands) {
             ..Default::default()
         },
         UiRoot,
-        children![ui_row(regular_score_text())],
+        children![ui_row(regular_score_text(ui_assets.font.clone()))],
     ));
 }
 
@@ -47,10 +57,16 @@ fn ui_row(text: impl Bundle) -> impl Bundle {
     )
 }
 
-fn text(s: impl Into<String>, c: impl Component, font_size: f32) -> impl Bundle {
+fn text(
+    s: impl Into<String>,
+    c: impl Component,
+    font_size: f32,
+    font: Handle<Font>,
+) -> impl Bundle {
     (
         Text(s.into()),
         TextFont {
+            font,
             font_size,
             ..Default::default()
         },
@@ -63,20 +79,25 @@ fn despawnable_on_exit_text(
     s: impl Into<String>,
     c: impl Component,
     font_size: f32,
+    font: Handle<Font>,
 ) -> impl Bundle {
-    (text(s, c, font_size), DespawnOnExit(GameState::GameOver))
-}
-
-fn new_best_score_text(score: &Score) -> impl Bundle {
-    despawnable_on_exit_text(
-        format!("NEW BEST SCORE: {}", score.best_score),
-        BestScoreText,
-        33.0,
+    (
+        text(s, c, font_size, font),
+        DespawnOnExit(GameState::GameOver),
     )
 }
 
-fn regular_score_text() -> impl Bundle {
-    text("0", ScoreText, 32.0)
+fn new_best_score_text(score: &Score, font: Handle<Font>) -> impl Bundle {
+    despawnable_on_exit_text(
+        format!("NEW BEST SCORE: {}", score.best_score),
+        BestScoreText,
+        60.0,
+        font,
+    )
+}
+
+fn regular_score_text(font: Handle<Font>) -> impl Bundle {
+    text("0", ScoreText, 80.0, font)
 }
 
 fn update_score_text(query: Single<&mut Text, With<ScoreText>>, score: Res<Score>) {
@@ -88,9 +109,10 @@ fn on_new_best_score(
     _: On<NewGameScoreEvent>,
     mut commands: Commands,
     root: Single<Entity, With<UiRoot>>,
+    ui_assets: Res<UiAssets>,
     score: Res<Score>,
 ) {
     commands
         .entity(*root)
-        .with_child(new_best_score_text(&score));
+        .with_child(new_best_score_text(&score, ui_assets.font.clone()));
 }

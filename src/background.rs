@@ -14,15 +14,19 @@ pub fn plugin(app: &mut App) {
 }
 
 #[derive(Resource, Default)]
-struct BackgroundAssets(Handle<Image>);
+struct BackgroundAssets {
+    background: Handle<Image>,
+    clouds: Handle<Image>,
+}
 
 #[derive(Resource, Deref, DerefMut)]
 struct BackgroundCamera(f32);
 
 fn load_background_assets(mut commands: Commands, asset_server: Res<AssetServer>) {
-    let texture = asset_server.load("background.png");
+    let background = asset_server.load("background.png");
+    let clouds = asset_server.load("clouds.png");
 
-    commands.insert_resource(BackgroundAssets(texture));
+    commands.insert_resource(BackgroundAssets { background, clouds });
 }
 
 #[derive(Component)]
@@ -35,7 +39,13 @@ fn spawn_background(mut commands: Commands, background_assets: Res<BackgroundAss
     for i in -1..=1 {
         commands.spawn(far_background(
             i as f32 * BACKGROUND_WIDTH,
-            background_assets.0.clone(),
+            background_assets.background.clone(),
+            i,
+        ));
+
+        commands.spawn(middle_background(
+            i as f32 * BACKGROUND_WIDTH,
+            background_assets.clouds.clone(),
             i,
         ));
     }
@@ -85,6 +95,10 @@ fn parallax_movement(
 
 fn far_background(x: f32, handle: Handle<Image>, index: isize) -> impl Bundle {
     background_element(x, handle, ParallaxLayer::Far, index)
+}
+
+fn middle_background(x: f32, handle: Handle<Image>, index: isize) -> impl Bundle {
+    background_element(x, handle, ParallaxLayer::Middle, index)
 }
 
 #[derive(Component)]
