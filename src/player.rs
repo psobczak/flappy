@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{asset::ron::de, prelude::*};
 
 use crate::game::GameState;
 
@@ -20,6 +20,9 @@ pub const PLAYER_SIZE: Vec2 = Vec2::splat(32.0);
 pub struct Player {
     velocity: f32,
 }
+
+#[derive(Event)]
+pub struct PlayerJumpedEvent;
 
 fn spawn_player(mut commands: Commands, window: Single<&Window>) {
     commands.spawn((
@@ -43,9 +46,14 @@ fn apply_gravity(player: Single<(&mut Transform, &mut Player)>, time: Res<Time>)
     }
 }
 
-fn handle_input(keyboard: Res<ButtonInput<KeyCode>>, player: Single<&mut Player>) {
+fn handle_input(
+    keyboard: Res<ButtonInput<KeyCode>>,
+    player: Single<&mut Player>,
+    mut commands: Commands,
+) {
     if keyboard.just_pressed(KeyCode::Space) {
         let mut player = player.into_inner();
         player.velocity = JUMP_FORCE;
+        commands.trigger(PlayerJumpedEvent);
     }
 }
