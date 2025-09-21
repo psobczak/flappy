@@ -1,4 +1,4 @@
-use bevy::{asset::ron::de, prelude::*};
+use bevy::prelude::*;
 
 use crate::game::GameState;
 
@@ -14,7 +14,7 @@ pub fn plugin(app: &mut App) {
     );
 }
 
-pub const PLAYER_SIZE: Vec2 = Vec2::splat(32.0);
+pub const PLAYER_SIZE: Vec2 = Vec2::new(54.0, 20.0);
 
 #[derive(Component, Reflect)]
 pub struct Player {
@@ -24,12 +24,17 @@ pub struct Player {
 #[derive(Event)]
 pub struct PlayerJumpedEvent;
 
-fn spawn_player(mut commands: Commands, window: Single<&Window>) {
+#[derive(Resource)]
+struct PlayerAssets(Handle<Image>);
+
+fn spawn_player(mut commands: Commands, window: Single<&Window>, server: Res<AssetServer>) {
+    let texture_handle = server.load("player.png");
     commands.spawn((
         Player { velocity: 0.0 },
         Transform::from_xyz(-window.width() / 2.0 + 64.0, 0.0, 10.0),
         Sprite {
-            custom_size: Some(PLAYER_SIZE),
+            // custom_size: Some(PLAYER_SIZE),
+            image: texture_handle,
             ..Default::default()
         },
         DespawnOnExit(GameState::GameOver),
